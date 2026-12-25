@@ -1,8 +1,8 @@
 import fs from "fs";
 import { Readable, PassThrough } from "stream";
 
-const LOGGING_TO_FILE = true;
-const LOGGING_TO_CONSOLE = true;
+const LOGGING_TO_FILE = false;
+const LOGGING_TO_CONSOLE = false;
 
 export function proxy(prefix, upstreamBaseUrl, _options = {}) {
 
