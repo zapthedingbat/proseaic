@@ -27,7 +27,7 @@ ProseAiC is model-agnostic and BYOK (bring your own key). It works with all majo
 | [Gemini](https://ai.google.dev) | Cloud | Requires API key |
 | [Mistral](https://mistral.ai) | Cloud | Requires API key |
 
-To enable cloud providers, enter your API key and endpoint URL in the chat settings. For self-hosted environments proxy endpoints can be configured in the server's `.env` file so that requests are forwarded to the correct destination through the server.
+Any other server that speaks one of these APIs can be added too, such as an OpenAI-compatible endpoint (llama.cpp, llama-swap, LM Studio, OpenRouter). Add as many providers as you like in the settings, each with a format, URL and API key. For self-hosted environments proxy endpoints can be configured in the server's `.env` file so that requests are forwarded to the correct destination through the server.
 
 ---
 
@@ -59,11 +59,11 @@ Open [http://localhost:3001](http://localhost:3001) in your browser.
 
 Open the **Settings** panel to configure your AI platforms
 
-Enter the endpoint URL and API key for each provider you want to use.
+Add a provider for each server you want to use, with its format, URL and API key.
 
 Settings are saved to your browser's local storage and never sent to the server.
 
-For **Ollama**, the default endpoint is `https://ollama.com` (their hosted platform). To use a local or homelab instance, enter its address directly in Settings (e.g. `http://localhost:11434`) — or set the endpoint to `/ollama` to route requests through the server proxy.
+An **Ollama** provider is added for you with the URL `/ollama`, which routes requests through the server proxy (to `https://ollama.com` unless `OLLAMA_HOST` is set). To use a local or homelab instance, enter its address directly (e.g. `http://localhost:11434`) or set `OLLAMA_HOST`.
 
 ---
 
@@ -74,6 +74,7 @@ Server behaviour is configured via environment variables in `.env`. See [.env.ex
 | Variable | Default | Description |
 |---|---|---|
 | `OLLAMA_HOST` | `https://ollama.com` | Where the server proxy forwards Ollama requests (used when endpoint is set to `/ollama` in Settings) |
+| `PROXY_TARGETS` | — | Extra proxy targets as `name=url` pairs, each served at `/proxy/<name>` for use as a provider URL |
 | `OLLAMA_TIMEOUT_MS` | — | Request timeout for Ollama (ms). Useful for slow hardware or large models |
 | `STORE_DIR` | `./documents` | Directory where documents are stored on disk |
 

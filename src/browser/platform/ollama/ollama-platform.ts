@@ -16,9 +16,11 @@ export class OllamaPlatform implements IPlatform {
   private _getApiKey: () => string;
   private _streamReaderFactory: () => IOllamaStreamReader;
   private _fetch: typeof globalThis.fetch;
+  private _name: string;
   private _urlResolver: UrlResolver;
 
   constructor(
+    name: string,
     loggerFactory: LoggerFactory,
     fetch: typeof globalThis.fetch,
     getApiKey: () => string,
@@ -30,10 +32,11 @@ export class OllamaPlatform implements IPlatform {
     this._streamReaderFactory = streamReaderFactory;
     this._logger = loggerFactory("Ollama platform");
     this._fetch = fetch;
+    this._name = name;
   }
 
   get name(): string {
-    return "Ollama";
+    return this._name;
   }
 
   isAvailable(): boolean {

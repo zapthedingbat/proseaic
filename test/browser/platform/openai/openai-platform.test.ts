@@ -37,8 +37,9 @@ function makeReaderFactory(chunks: OpenAIChunk[] = []) {
 
 const doneChunk: OpenAIChunk = { choices: [{ delta: {}, finish_reason: "stop" }] };
 
-function makePlatform(opts: { apiKey?: string; fetch?: ReturnType<typeof makeFetch>; readerFactory?: ReturnType<typeof makeReaderFactory> } = {}) {
+function makePlatform(opts: { name?: string; apiKey?: string; fetch?: ReturnType<typeof makeFetch>; readerFactory?: ReturnType<typeof makeReaderFactory> } = {}) {
   return new OpenAIPlatform(
+    opts.name ?? "OpenAI",
     vi.fn().mockReturnValue(makeLogger()),
     opts.fetch ?? makeFetch(),
     () => opts.apiKey ?? "sk-test",
@@ -69,8 +70,8 @@ describe("isAvailable", () => {
     expect(makePlatform({ apiKey: "sk-abc" }).isAvailable()).toBe(true);
   });
 
-  it("returns false when the API key is empty", () => {
-    expect(makePlatform({ apiKey: "" }).isAvailable()).toBe(false);
+  it("returns true when the API key is empty, because local servers often have none", () => {
+    expect(makePlatform({ apiKey: "" }).isAvailable()).toBe(true);
   });
 });
 
@@ -129,6 +130,30 @@ describe("getModels", () => {
     const fetch = makeFetch();
     await makePlatform({ fetch }).getModels();
     expect(String(fetch.mock.calls[0][0])).toContain("/v1/models");
+  });
+
+  it("sends the API key as a bearer token", async () => {
+    const fetch = makeFetch();
+    await makePlatform({ fetch, apiKey: "sk-abc" }).getModels();
+    expect(fetch.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer sk-abc" });
+  });
+
+  it("sends no Authorization header when the API key is empty", async () => {
+    const fetch = makeFetch();
+    await makePlatform({ fetch, apiKey: "" }).getModels();
+    expect(fetch.mock.calls[0][1].headers).toEqual({});
+  });
+
+  it("reports models under the provider's name", async () => {
+    const fetch = makeFetch({ json: vi.fn().mockResolvedValue({ data: [{ id: "qwen3" }] }) });
+    const models = await makePlatform({ fetch, name: "Homelab" }).getModels();
+    expect(models[0]).toMatchObject({ name: "qwen3", platform: "Homelab" });
+  });
+
+  it("keeps models from other servers whose id happens to contain 'ada'", async () => {
+    const fetch = makeFetch({ json: vi.fn().mockResolvedValue({ data: [{ id: "granada-7b" }] }) });
+    const models = await makePlatform({ fetch }).getModels();
+    expect(models.map(m => m.name)).toEqual(["granada-7b"]);
   });
 
   it("maps API items to Model objects", async () => {

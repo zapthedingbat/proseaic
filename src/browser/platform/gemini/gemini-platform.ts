@@ -23,8 +23,10 @@ export class GeminiPlatform implements IPlatform {
   private _getApiKey: () => string;
   private _streamReaderFactory: () => IGeminiStreamReader;
   private _fetch: typeof globalThis.fetch;
+  private _name: string;
 
   constructor(
+    name: string,
     loggerFactory: LoggerFactory,
     fetch: typeof globalThis.fetch,
     getApiKey: () => string,
@@ -36,10 +38,11 @@ export class GeminiPlatform implements IPlatform {
     this._streamReaderFactory = streamReaderFactory;
     this._logger = loggerFactory("Gemini platform");
     this._fetch = fetch;
+    this._name = name;
   }
 
   get name(): string {
-    return "Gemini";
+    return this._name;
   }
 
   isAvailable(): boolean {

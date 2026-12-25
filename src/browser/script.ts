@@ -29,6 +29,8 @@ import { GeminiPlatform } from "./platform/gemini/gemini-platform.js";
 import { GeminiStreamReader } from "./platform/gemini/gemini-stream-reader.js";
 import { MistralPlatform } from "./platform/mistral/mistral-platform.js";
 import { MistralStreamReader } from "./platform/mistral/mistral-stream-reader.js";
+import { IPlatform } from "./lib/platform/platform.js";
+import { Provider, initialProviders } from "./lib/platform/provider.js";
 import { UrlResolver } from "./lib/url-resolver.js";
 import { Configuration, ConfigurationManager } from "./lib/configuration/configuration-service.js";
 import { initSentry } from "./lib/monitoring/sentry.js";
@@ -41,7 +43,7 @@ ProseAiC is a markdown editor with AI writing assistance. This demo runs entirel
 
 ## Setting Up AI
 
-Open **Settings** (gear icon, top right) and add your API key for one or more providers:
+Open **Settings** (gear icon, top right) and add one or more providers. Each provider has a format, a URL and an API key:
 
 | Provider | Notes |
 |---|---|
@@ -51,7 +53,9 @@ Open **Settings** (gear icon, top right) and add your API key for one or more pr
 | Mistral | Mistral models |
 | Ollama | Local models — must be running at \`http://localhost:11434\` |
 
-Once a key is entered, the AI chat panel becomes available.
+Any other server that speaks one of these formats can be added too, such as an OpenAI-compatible endpoint.
+
+Once a provider is added, the AI chat panel becomes available.
 
 ## Using the Editor
 
@@ -104,20 +108,33 @@ async function seedWelcomeDocument(documentManager: DocumentManager): Promise<vo
 
   const platformRegistry = new PlatformRegistry(loggerFactory);
   
-  // API keys are read lazily so changes in Settings take effect immediately without a page reload.
-  // Endpoints are read once at startup; changing an endpoint requires a page reload.
-  const getApiKey = (key: keyof Configuration) => () => configuration.get(key) ?? "";
-  const getEndpoint = (key: keyof Configuration, defaultUrl: string) => configuration.get(key) || defaultUrl;
-  
   // In demo mode Ollama is accessed directly; in server mode it is proxied through the Express server.
   const ollamaDefaultEndpoint = DEMO_MODE ? "http://localhost:11434" : "/ollama";
-  platformRegistry.registerMany([
-    new OllamaPlatform(loggerFactory, fetchFunction, getApiKey("ai.platform.ollama.api_key"),    () => new OllamaStreamReader(),    new UrlResolver(getEndpoint("ai.platform.ollama.endpoint", ollamaDefaultEndpoint), document.baseURI)),
-    new AnthropicPlatform(loggerFactory, fetchFunction, getApiKey("ai.platform.anthropic.api_key"), () => new AnthropicStreamReader(), new UrlResolver(getEndpoint("ai.platform.anthropic.endpoint", "https://api.anthropic.com"), document.baseURI)),
-    new OpenAIPlatform(loggerFactory, fetchFunction, getApiKey("ai.platform.openai.api_key"),    () => new OpenAIStreamReader(),    new UrlResolver(getEndpoint("ai.platform.openai.endpoint",    "https://api.openai.com"), document.baseURI)),
-    new GeminiPlatform(loggerFactory, fetchFunction, getApiKey("ai.platform.gemini.api_key"),    () => new GeminiStreamReader(),    new UrlResolver(getEndpoint("ai.platform.gemini.endpoint",    "https://generativelanguage.googleapis.com"), document.baseURI)),
-    new MistralPlatform(loggerFactory, fetchFunction, getApiKey("ai.platform.mistral.api_key"),  () => new MistralStreamReader(),   new UrlResolver(getEndpoint("ai.platform.mistral.endpoint",   "https://api.mistral.ai"), document.baseURI)),
-  ]);
+  if (!configuration.get("ai.providers")) {
+    const getLegacy = (key: string) => configuration.get(key as keyof Configuration) as string | undefined;
+    configuration.set("ai.providers", initialProviders(getLegacy, ollamaDefaultEndpoint));
+  }
+
+  // Each provider is one platform instance: the format picks the class, the rest comes from the provider's settings.
+  const createPlatform = ({ name, format, url, apiKey }: Provider): IPlatform => {
+    const getApiKey = () => apiKey;
+    const urlResolver = new UrlResolver(url, document.baseURI);
+    switch (format) {
+      case "ollama":    return new OllamaPlatform(name, loggerFactory, fetchFunction, getApiKey, () => new OllamaStreamReader(), urlResolver);
+      case "anthropic": return new AnthropicPlatform(name, loggerFactory, fetchFunction, getApiKey, () => new AnthropicStreamReader(), urlResolver);
+      case "openai":    return new OpenAIPlatform(name, loggerFactory, fetchFunction, getApiKey, () => new OpenAIStreamReader(), urlResolver);
+      case "gemini":    return new GeminiPlatform(name, loggerFactory, fetchFunction, getApiKey, () => new GeminiStreamReader(), urlResolver);
+      case "mistral":   return new MistralPlatform(name, loggerFactory, fetchFunction, getApiKey, () => new MistralStreamReader(), urlResolver);
+    }
+  };
+
+  // The platforms are rebuilt whenever the provider list changes, so edits in Settings take effect without a page reload.
+  // A provider without a URL is still being filled in, so it is left out.
+  const registerProviders = () => platformRegistry.replaceAll((configuration.get("ai.providers") ?? []).filter(provider => provider.url).map(createPlatform));
+  registerProviders();
+  configuration.addListener(e => {
+    if (e.key === "ai.providers") registerProviders();
+  });
 
   const toolRegistry = new ToolRegistry();
 

@@ -23,9 +23,11 @@ export class AnthropicPlatform implements IPlatform {
   private _getApiKey: () => string;
   private _streamReaderFactory: () => IAnthropicStreamReader;
   private _fetch: typeof globalThis.fetch;
+  private _name: string;
   private _urlResolver: UrlResolver;
 
   constructor(
+    name: string,
     loggerFactory: LoggerFactory,
     fetch: typeof globalThis.fetch,
     getApiKey: () => string,
@@ -37,10 +39,11 @@ export class AnthropicPlatform implements IPlatform {
     this._streamReaderFactory = streamReaderFactory;
     this._logger = loggerFactory("Anthropic platform");
     this._fetch = fetch;
+    this._name = name;
   }
 
   get name(): string {
-    return "Anthropic";
+    return this._name;
   }
 
   isAvailable(): boolean {

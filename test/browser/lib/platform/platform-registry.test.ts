@@ -77,6 +77,23 @@ describe("registerMany", () => {
 });
 
 // ---------------------------------------------------------------------------
+// replaceAll
+// ---------------------------------------------------------------------------
+
+describe("replaceAll", () => {
+  it("replaces the registered platforms", async () => {
+    registry.register(makePlatform("old", { getModels: vi.fn().mockResolvedValue([model("old")]) }));
+    registry.replaceAll([makePlatform("new", { getModels: vi.fn().mockResolvedValue([model("new")]) })]);
+    expect(await registry.getModels()).toEqual([model("new")]);
+  });
+
+  it("allows a platform to be registered again under the same name", () => {
+    registry.register(makePlatform("ollama"));
+    expect(() => registry.replaceAll([makePlatform("ollama")])).not.toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // generate
 // ---------------------------------------------------------------------------
 

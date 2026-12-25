@@ -6,7 +6,20 @@ title: AI Platforms
 
 ProseAiC is model-agnostic. You can use any combination of the supported platforms — switch between them at any time from the model dropdown in the chat panel.
 
-Configure platforms in **Settings** (gear icon in the menu bar). Settings are saved to your browser's local storage and never sent to the server.
+Configure providers in **Settings** (gear icon in the menu bar). Settings are saved to your browser's local storage and never sent to the server.
+
+## Providers
+
+A provider is one server you want to use. You can add as many as you like, including several of the same kind (for example two Ollama machines, or two OpenAI accounts). Each provider has:
+
+| Field | Description |
+|---|---|
+| Name | Shown next to its models in the model dropdown. Must be unique |
+| Format | The API the server speaks: OpenAI compatible (chat completions), Anthropic, Gemini, Mistral or Ollama |
+| URL | The base URL of the server, without a path such as `/v1` |
+| API key | Optional for OpenAI-compatible and Ollama servers |
+
+Click **Add provider** to add one and **Remove** to delete it. Changes take effect straight away. The sections below give the format and URL for each supported platform.
 
 ---
 
@@ -69,7 +82,9 @@ Ollama also offers a hosted cloud service. To use it:
 
 ### OpenAI-compatible APIs
 
-The OpenAI endpoint can be pointed at any OpenAI-compatible API (e.g., a local LLM server). Set the endpoint to the base URL of your API instead.
+Any server that implements `/v1/chat/completions` and `/v1/models` can be added as its own provider with the **OpenAI compatible** format, e.g. llama.cpp, llama-swap, LM Studio, vLLM or OpenRouter. Set the URL to the server's base URL without the `/v1` suffix, and leave the API key blank if the server doesn't need one.
+
+If your browser can't reach the server directly (CORS, or an `http://` address when ProseAiC is served over HTTPS), route it through the server with `PROXY_TARGETS` — see below.
 
 ---
 
@@ -102,4 +117,14 @@ GEMINI_HOST=https://generativelanguage.googleapis.com
 MISTRAL_HOST=https://api.mistral.ai
 ```
 
-Then set the endpoint in Settings to `/anthropic`, `/openai`, `/gemini`, or `/mistral` to route requests through the server proxy.
+Then set the provider URL in Settings to `/anthropic`, `/openai`, `/gemini`, or `/mistral` to route requests through the server proxy.
+
+## Proxy targets for your own servers
+
+To route any other server through the ProseAiC server, list it in `PROXY_TARGETS` as comma-separated `name=url` pairs:
+
+```
+PROXY_TARGETS=homelab=http://192.168.1.100:8080,lab2=http://192.168.1.101:11434
+```
+
+Each target is served at `/proxy/<name>`. Add a provider in Settings with that path as its URL, e.g. `/proxy/homelab`. Targets can only be defined in the server's environment, so the proxy can't be pointed at other hosts from the browser.

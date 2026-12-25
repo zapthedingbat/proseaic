@@ -34,6 +34,7 @@ describe("OllamaPlatform", () => {
     };
 
     const platform = new OllamaPlatform(
+      "Ollama",
       loggerFactory,
       fetchMock as any,
       () => "",
@@ -156,6 +157,7 @@ describe("OllamaPlatform", () => {
     };
 
     const platform = new OllamaPlatform(
+      "Ollama",
       loggerFactory,
       fetchMock as any,
       () => "",

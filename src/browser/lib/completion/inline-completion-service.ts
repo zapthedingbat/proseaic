@@ -1,5 +1,5 @@
 import { IPlatformService } from "../platform/platform-service.js";
-import { Model } from "../models/model.js";
+import { Model, getModelIdentifier } from "../models/model.js";
 import { IConfigurationService } from "../configuration/configuration-service.js";
 
 export interface IInlineCompletionService {
@@ -26,8 +26,8 @@ export class AiInlineCompletionService implements IInlineCompletionService {
 
   protected async getModel(): Promise<Model | null> {
     const models = await this._platform.getModels();
-    const modelName = this._configurationService.get("ai.completion.model");
-    const resolvedModel = models.find(m => m.name === modelName);
+    const identifier = this._configurationService.get("ai.completion.model");
+    const resolvedModel = models.find(m => getModelIdentifier(m) === identifier);
     return resolvedModel ?? null;
   }
 

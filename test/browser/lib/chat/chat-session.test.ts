@@ -135,7 +135,7 @@ describe("submitUserPrompt — text response", () => {
     const { session, history } = makeSession({
       responses: [streamFrom({ type: "text_delta", text: "Hi" }, { type: "done" })],
     });
-    await session.submitUserPrompt("test-model", "Hello");
+    await session.submitUserPrompt("TestPlatform/test-model", "Hello");
     expect(history.stored.some(m => m.role === "user")).toBe(true);
     expect(history.stored.some(m => m.role === "assistant")).toBe(true);
   });
@@ -144,7 +144,7 @@ describe("submitUserPrompt — text response", () => {
     const { session, history } = makeSession({
       responses: [streamFrom({ type: "text_delta", text: "Hello" }, { type: "text_delta", text: ", world" }, { type: "done" })],
     });
-    await session.submitUserPrompt("test-model", "Hi");
+    await session.submitUserPrompt("TestPlatform/test-model", "Hi");
     const assistant = history.stored.find(m => m.role === "assistant") as { content: Array<{ text: string }> };
     expect(assistant?.content[0]?.text).toBe("Hello, world");
   });
@@ -153,7 +153,7 @@ describe("submitUserPrompt — text response", () => {
     const { session, history } = makeSession({
       responses: [streamFrom({ type: "reasoning_delta", text: "think" }, { type: "reasoning_delta", text: "ing..." }, { type: "done" })],
     });
-    await session.submitUserPrompt("test-model", "Hi");
+    await session.submitUserPrompt("TestPlatform/test-model", "Hi");
     const assistant = history.stored.find(m => m.role === "assistant") as { thinking?: string };
     expect(assistant?.thinking).toBe("thinking...");
   });
@@ -168,14 +168,23 @@ describe("submitUserPrompt — model resolution", () => {
     const { session, platform } = makeSession({
       responses: [streamFrom({ type: "done" }), streamFrom({ type: "done" })],
     });
-    await session.submitUserPrompt("test-model", "first");
-    await session.submitUserPrompt("test-model", "second");
+    await session.submitUserPrompt("TestPlatform/test-model", "first");
+    await session.submitUserPrompt("TestPlatform/test-model", "second");
     expect(platform.getModels).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches the model list again when the model is not in the cache", async () => {
+    const { session, platform } = makeSession({
+      responses: [streamFrom({ type: "done" })],
+    });
+    await session.submitUserPrompt("TestPlatform/test-model", "first");
+    await session.submitUserPrompt("Added later/other-model", "second");
+    expect(platform.getModels).toHaveBeenCalledTimes(2);
   });
 
   it("adds an error message to history when the model identifier is not found", async () => {
     const { session, history } = makeSession({ models: [] });
-    await session.submitUserPrompt("test-model", "Hello");
+    await session.submitUserPrompt("TestPlatform/test-model", "Hello");
     const errors = history.stored.filter(m => m.role === "error") as ErrorChatMessage[];
     expect(errors).toHaveLength(1);
     expect((errors[0].content[0] as { text: string }).text).toContain("Model not found");
@@ -196,7 +205,7 @@ describe("submitUserPrompt — tool execution", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "run tool");
+    await session.submitUserPrompt("TestPlatform/test-model", "run tool");
     expect(execute).toHaveBeenCalledWith({ value: "x" });
     const toolMsg = history.stored.find(m => m.role === "tool");
     expect(toolMsg).toMatchObject({ role: "tool", tool_call_id: "c1" });
@@ -209,7 +218,7 @@ describe("submitUserPrompt — tool execution", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "use missing tool");
+    await session.submitUserPrompt("TestPlatform/test-model", "use missing tool");
     const toolMsg = history.stored.find(m => m.role === "tool") as { success: boolean; content: Array<{ text: string }> } | undefined;
     expect(toolMsg?.success).toBe(false);
     expect(JSON.parse(toolMsg!.content[0].text)).toMatchObject({ ok: false, tool: "missing_tool" });
@@ -224,7 +233,7 @@ describe("submitUserPrompt — tool execution", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "use bad tool");
+    await session.submitUserPrompt("TestPlatform/test-model", "use bad tool");
     const toolMsg = history.stored.find(m => m.role === "tool") as { success: boolean; content: Array<{ text: string }> } | undefined;
     expect(toolMsg?.success).toBe(false);
     expect(JSON.parse(toolMsg!.content[0].text)).toMatchObject({ ok: false, error: "tool failed" });
@@ -237,7 +246,7 @@ describe("submitUserPrompt — tool execution", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "finish");
+    await session.submitUserPrompt("TestPlatform/test-model", "finish");
     expect(platform.generate).toHaveBeenCalledTimes(1);
   });
 
@@ -248,7 +257,7 @@ describe("submitUserPrompt — tool execution", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "finish");
+    await session.submitUserPrompt("TestPlatform/test-model", "finish");
     const toolMsg = history.stored.find(m => m.role === "tool");
     expect(toolMsg).toMatchObject({ role: "tool", tool_call_id: "tc1" });
   });
@@ -267,7 +276,7 @@ describe("submitUserPrompt — agent loop control", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "go");
+    await session.submitUserPrompt("TestPlatform/test-model", "go");
     expect(platform.generate).toHaveBeenCalledTimes(2);
   });
 
@@ -279,7 +288,7 @@ describe("submitUserPrompt — agent loop control", () => {
         streamFrom({ type: "done" }),
       ],
     });
-    await session.submitUserPrompt("test-model", "go");
+    await session.submitUserPrompt("TestPlatform/test-model", "go");
     expect(platform.generate).toHaveBeenCalledTimes(1);
   });
 
@@ -295,7 +304,7 @@ describe("submitUserPrompt — error handling", () => {
       agent: makeAgent(),
       responses: [streamFrom({ type: "error", error: new Error("boom") })],
     });
-    await session.submitUserPrompt("test-model", "Hello");
+    await session.submitUserPrompt("TestPlatform/test-model", "Hello");
     const errors = history.stored.filter(m => m.role === "error") as ErrorChatMessage[];
     expect(errors).toHaveLength(1);
     expect((errors[0].content[0] as { text: string }).text).toContain("boom");
@@ -306,7 +315,7 @@ describe("submitUserPrompt — error handling", () => {
       agent: makeAgent(),
       responses: [streamFrom({ type: "text_delta", text: "partial" })],
     });
-    await session.submitUserPrompt("test-model", "Hello");
+    await session.submitUserPrompt("TestPlatform/test-model", "Hello");
     const assistant = history.stored.find(m => m.role === "assistant");
     expect(assistant).toBeDefined();
     expect(logger.warn).toHaveBeenCalledWith("Stream ended without 'done' event. Finalizing assistant message.");
@@ -316,6 +325,6 @@ describe("submitUserPrompt — error handling", () => {
     const { session } = makeSession({
       responses: [throwingStream(new Error("network error"))],
     });
-    await expect(session.submitUserPrompt("test-model", "Hello")).rejects.toThrow("network error");
+    await expect(session.submitUserPrompt("TestPlatform/test-model", "Hello")).rejects.toThrow("network error");
   });
 });

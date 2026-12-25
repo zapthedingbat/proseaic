@@ -23,8 +23,6 @@ const NON_CHAT_MODEL_PATTERNS = [
   "dall-e",
   "davinci",
   "babbage",
-  "curie",
-  "ada",
   "moderation",
   "transcribe",
   "translate",
@@ -35,9 +33,11 @@ export class OpenAIPlatform implements IPlatform {
   private _getApiKey: () => string;
   private _streamReaderFactory: () => IOpenAIStreamReader;
   private _fetch: typeof globalThis.fetch;
+  private _name: string;
   private _urlResolver: UrlResolver;
 
   constructor(
+    name: string,
     loggerFactory: LoggerFactory,
     fetch: typeof globalThis.fetch,
     getApiKey: () => string,
@@ -49,23 +49,28 @@ export class OpenAIPlatform implements IPlatform {
     this._streamReaderFactory = streamReaderFactory;
     this._logger = loggerFactory("OpenAI platform");
     this._fetch = fetch;
+    this._name = name;
   }
 
   get name(): string {
-    return "OpenAI";
+    return this._name;
   }
 
   isAvailable(): boolean {
-    return this._getApiKey().trim().length > 0;
+    // The API key is optional: local OpenAI-compatible servers often run without one.
+    return true;
+  }
+
+  private _authHeaders(): Record<string, string> {
+    const apiKey = this._getApiKey().trim();
+    return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
   }
 
   async getModels(): Promise<Model[]> {
     const url = this._urlResolver.resolve("/v1/models");
     const response = await this._fetch(url, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${this._getApiKey()}`,
-      },
+      headers: this._authHeaders(),
     });
 
     if (!response.ok) {
@@ -95,7 +100,7 @@ export class OpenAIPlatform implements IPlatform {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this._getApiKey()}`,
+          ...this._authHeaders(),
         },
         body: JSON.stringify(request),
         signal: options?.signal,
