@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.3.0](https://github.com/zapthedingbat/proseaic/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+
+### Features
+
+* **chat:** add shimmer activity indicator to chat panel ([#62](https://github.com/zapthedingbat/proseaic/issues/62)) ([dd99b83](https://github.com/zapthedingbat/proseaic/commit/dd99b83ac93920f2c8d6af6f768a3efded158c52))
+* directory structure support for documents ([#71](https://github.com/zapthedingbat/proseaic/issues/71)) ([7b1af8c](https://github.com/zapthedingbat/proseaic/commit/7b1af8c652d2d7eda95f486f910970430b90b05e))
+* user-defined AI providers ([#85](https://github.com/zapthedingbat/proseaic/issues/85)) ([c4d1463](https://github.com/zapthedingbat/proseaic/commit/c4d1463aee8fa99725f2307f9edac3bb7df3d5db))
+
+
+### Bug Fixes
+
+* **chat:** remove iteration cap and improve continuation prompt ([#69](https://github.com/zapthedingbat/proseaic/issues/69)) ([a036ec8](https://github.com/zapthedingbat/proseaic/commit/a036ec8d294392c5e8b12f6afa48686f21ba9949))
+* create document crash and add smoke tests to CI ([#45](https://github.com/zapthedingbat/proseaic/issues/45)) ([1777c27](https://github.com/zapthedingbat/proseaic/commit/1777c27f598be11105898dba48d8b8b653afda52))
+* **server:** turn off proxy request logging ([#84](https://github.com/zapthedingbat/proseaic/issues/84)) ([ac4e973](https://github.com/zapthedingbat/proseaic/commit/ac4e97303a9bb51072277aa4a063b6157bc3e621))
+
 ## [1.2.0](https://github.com/zapthedingbat/proseaic/compare/v1.1.0...v1.2.0) (2026-04-29)
 
 
