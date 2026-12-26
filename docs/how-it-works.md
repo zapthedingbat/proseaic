@@ -26,6 +26,7 @@ The server runs on port 3001 and has three routes:
 | `/` | Serves the static frontend assets |
 | `/documents` | WebDAV-like API for reading and writing document files |
 | `/ollama`, `/anthropic`, `/openai`, `/gemini`, `/mistral` | Proxy endpoints for AI platforms |
+| `/proxy/<name>` | Proxy endpoints for the servers listed in `PROXY_TARGETS` |
 
 The proxy endpoints exist to work around CORS restrictions and to allow routing through a private network. They are optional — the browser can also call AI platform APIs directly.
 
@@ -70,7 +71,9 @@ Each supported AI platform has its own implementation in `src/browser/platform/<
 - `<name>-request.ts` — builds the API request
 - `<name>-stream-reader.ts` — parses the streaming response
 
-Adding a new platform means adding a folder here and registering it with the platform service.
+Each implementation is an API format. The user adds any number of providers in Settings, each with a format, URL and API key, and one platform instance is created per provider.
+
+Adding a new format means adding a folder here and adding it to the provider formats.
 
 ### AI Tools
 

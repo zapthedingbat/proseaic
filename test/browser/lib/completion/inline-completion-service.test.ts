@@ -81,7 +81,7 @@ describe("getCompletion", () => {
 
   it("yields text from text_delta events", async () => {
     const service = new AiInlineCompletionService(
-      makeConfig("claude-3"),
+      makeConfig("anthropic/claude-3"),
       makePlatform([testModel], makeStream(
         { type: "text_delta", text: "Hello" },
         { type: "text_delta", text: ", world" },
@@ -93,7 +93,7 @@ describe("getCompletion", () => {
 
   it("stops yielding after a done event", async () => {
     const service = new AiInlineCompletionService(
-      makeConfig("claude-3"),
+      makeConfig("anthropic/claude-3"),
       makePlatform([testModel], makeStream(
         { type: "text_delta", text: "before" },
         { type: "done" },
@@ -105,7 +105,7 @@ describe("getCompletion", () => {
 
   it("ignores non-text stream events such as reasoning_delta", async () => {
     const service = new AiInlineCompletionService(
-      makeConfig("claude-3"),
+      makeConfig("anthropic/claude-3"),
       makePlatform([testModel], makeStream(
         { type: "reasoning_delta", text: "thinking..." },
         { type: "text_delta", text: "result" },
@@ -119,7 +119,7 @@ describe("getCompletion", () => {
     const controller = new AbortController();
     controller.abort();
     const service = new AiInlineCompletionService(
-      makeConfig("claude-3"),
+      makeConfig("anthropic/claude-3"),
       makePlatform([testModel], makeStream(
         { type: "text_delta", text: "should not appear" }
       ))
@@ -133,7 +133,7 @@ describe("getCompletion", () => {
 
   it("passes the full document when it is within the 4000-char limit", async () => {
     const platform = makePlatform([testModel], makeStream({ type: "done" }));
-    const service = new AiInlineCompletionService(makeConfig("claude-3"), platform);
+    const service = new AiInlineCompletionService(makeConfig("anthropic/claude-3"), platform);
     const doc = "a".repeat(4000);
 
     await collect(service.getCompletion(doc, signal));
@@ -145,7 +145,7 @@ describe("getCompletion", () => {
 
   it("truncates to the last 4000 chars when the document exceeds the limit", async () => {
     const platform = makePlatform([testModel], makeStream({ type: "done" }));
-    const service = new AiInlineCompletionService(makeConfig("claude-3"), platform);
+    const service = new AiInlineCompletionService(makeConfig("anthropic/claude-3"), platform);
     const prefix = "X".repeat(500);
     const tail = "Y".repeat(4000);
 
@@ -163,7 +163,7 @@ describe("getCompletion", () => {
 
   it("passes the abort signal and think:false to the platform", async () => {
     const platform = makePlatform([testModel], makeStream({ type: "done" }));
-    const service = new AiInlineCompletionService(makeConfig("claude-3"), platform);
+    const service = new AiInlineCompletionService(makeConfig("anthropic/claude-3"), platform);
 
     await collect(service.getCompletion("text", signal));
 

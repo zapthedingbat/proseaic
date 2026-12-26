@@ -1,6 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 
-const AI_PROXY_ROUTES = ["/ollama/**", "/anthropic/**", "/openai/**", "/gemini/**", "/mistral/**"];
+const AI_PROXY_ROUTES = ["/ollama/**", "/anthropic/**", "/openai/**", "/gemini/**", "/mistral/**", "/proxy/**"];
 
 export const test = base.extend({
   page: async ({ page }, use) => {

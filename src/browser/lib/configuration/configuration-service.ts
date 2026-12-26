@@ -1,4 +1,5 @@
 import { EventDispatcher } from "../events/event-dispatcher";
+import { Provider } from "../platform/provider";
 
 const eventName = "change";
 
@@ -12,16 +13,7 @@ export interface Configuration {
   "ai.chat.model": string;
   "ai.completion.enabled": string;
   "ai.completion.model": string;
-  "ai.platform.ollama.endpoint": string;
-  "ai.platform.ollama.api_key": string;
-  "ai.platform.anthropic.endpoint": string;
-  "ai.platform.anthropic.api_key": string;
-  "ai.platform.openai.endpoint": string;
-  "ai.platform.openai.api_key": string;
-  "ai.platform.gemini.endpoint": string;
-  "ai.platform.gemini.api_key": string;
-  "ai.platform.mistral.endpoint": string;
-  "ai.platform.mistral.api_key": string;
+  "ai.providers": Provider[];
   "monitoring.sentry.enabled": string;
   "monitoring.sentry.dsn": string;
 }

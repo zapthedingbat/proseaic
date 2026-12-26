@@ -37,6 +37,7 @@ function makeReaderFactory(chunks: AnthropicStreamChunk[] = []) {
 
 function makePlatform(opts: { apiKey?: string; fetch?: ReturnType<typeof makeFetch>; readerFactory?: ReturnType<typeof makeReaderFactory> } = {}) {
   return new AnthropicPlatform(
+    "Anthropic",
     vi.fn().mockReturnValue(makeLogger()),
     opts.fetch ?? makeFetch(),
     () => opts.apiKey ?? "sk-ant-test",

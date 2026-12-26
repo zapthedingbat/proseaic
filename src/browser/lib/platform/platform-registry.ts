@@ -63,4 +63,9 @@ export class PlatformRegistry implements IPlatformService, IPlatformRegistry {
   public registerMany(platforms: IPlatform[]): void {
     platforms.forEach(platform => this.register(platform));
   }
+
+  public replaceAll(platforms: IPlatform[]): void {
+    this._platforms.clear();
+    this.registerMany(platforms);
+  }
 }

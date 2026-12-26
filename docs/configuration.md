@@ -36,7 +36,15 @@ These only apply when the Ollama endpoint in Settings is set to `/ollama`.
 | `GEMINI_HOST` | `https://generativelanguage.googleapis.com` | Proxy target for Gemini requests |
 | `MISTRAL_HOST` | `https://api.mistral.ai` | Proxy target for Mistral requests |
 
-These only apply when the corresponding endpoint in Settings is set to the server proxy path (e.g., `/openai`). Useful for routing through a local OpenAI-compatible API or for network environments that require a proxy.
+These only apply when a provider's URL in Settings is set to the server proxy path (e.g., `/openai`). Useful for network environments that require a proxy.
+
+### Proxy targets for your own servers
+
+| Variable | Default | Description |
+|---|---|---|
+| `PROXY_TARGETS` | _(none)_ | Comma-separated `name=url` pairs. Each is served at `/proxy/<name>` |
+
+Use `/proxy/<name>` as a provider's URL in Settings to reach a server the browser can't call directly. See [AI Platforms](ai-platforms.md).
 
 ---
 

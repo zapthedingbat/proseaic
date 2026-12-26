@@ -17,6 +17,13 @@ const OPENAI_HOST = process.env.OPENAI_HOST || "https://api.openai.com";
 const GEMINI_HOST = process.env.GEMINI_HOST || "https://generativelanguage.googleapis.com";
 const MISTRAL_HOST = process.env.MISTRAL_HOST || "https://api.mistral.ai";
 
+// Extra proxy targets as comma-separated name=url pairs, e.g. "homelab=http://192.168.1.100:8080".
+// Each is served at /proxy/<name>. Targets come from the server's environment only, so the proxy cannot be pointed at arbitrary hosts by a client.
+const PROXY_TARGETS = (process.env.PROXY_TARGETS || "").split(",").filter(Boolean).map(pair => {
+  const separator = pair.indexOf("=");
+  return { name: pair.slice(0, separator).trim(), url: pair.slice(separator + 1).trim() };
+});
+
 export function startServer(){
   const app = express();
 
@@ -29,6 +36,10 @@ export function startServer(){
   app.use(proxy("/openai", OPENAI_HOST, { streamResponse: true }));
   app.use(proxy("/gemini", GEMINI_HOST, { streamResponse: true }));
   app.use(proxy("/mistral", MISTRAL_HOST, { streamResponse: true }));
+  for (const { name, url } of PROXY_TARGETS) {
+    // The trailing slash stops one target's name matching another that starts with it.
+    app.use(proxy(`/proxy/${name}/`, url, { streamResponse: true }));
+  }
 
   // Document store endpoints (WebDAV-like interface)
   const storeDir = process.env.STORE_DIR || "../../.documents";

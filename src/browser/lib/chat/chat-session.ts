@@ -2,7 +2,7 @@ import { IChatHistory } from "../history/chat-history.js";
 import { AssistantChatMessage, ChatMessage, ChatMessageContentPart, ErrorChatMessage, SystemChatMessage, ToolCall, ToolChatMessage, UserChatMessage } from "./chat-message.js";
 import { LoggerFactory } from "../logging/logger-factory.js";
 import { Logger } from "../logging/logger.js";
-import { Model } from "../models/model.js";
+import { Model, getModelIdentifier } from "../models/model.js";
 import { IPlatformService } from "../platform/platform-service.js";
 import { IToolService } from "../tools/tool-service.js";
 import { JSONValue } from "../JSONValue.js";
@@ -68,9 +68,10 @@ export class ChatSession implements IChatSession {
   async getModel(modelIdentifier: string): Promise<Model | undefined> {
     // Cache the list of models in memory so we don't have to fetch the list of models from the platform every time the user submits a prompt.
     // If the model isn't found in the cache, we throw an error which will be caught and returned as part of the assistant's response, giving feedback to the user about the invalid model identifier.
-    if(!this._models) {
+    // Providers can be added or changed in Settings at any time, so the list is fetched again when the model is not in the cache.
+    if(!this._models?.has(modelIdentifier)) {
       const models = await this._platformService.getModels();
-      this._models = new Map(models.map(model => [model.name, model]));
+      this._models = new Map(models.map(model => [getModelIdentifier(model), model]));
     }
     return this._models.get(modelIdentifier);
   }

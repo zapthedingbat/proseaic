@@ -13,7 +13,7 @@ import { ToolRegistry } from "./lib/tools/tools-registry.js";
 import { IWorkbench } from "./lib/workbench.js";
 import { IInlineCompletionService } from "./lib/completion/inline-completion-service.js";
 import { IUserInteraction,  } from "./lib/ui/user-interaction.js";
-import { IConfigurationService, Configuration } from "./lib/configuration/configuration-service.js";
+import { IConfigurationService, Configuration, ConfigurationChangeEvent } from "./lib/configuration/configuration-service.js";
 
 // UI Components
 import { ChatPanel } from "./components/chat-panel.js";
@@ -172,7 +172,7 @@ export class App implements IUserInteraction {
     if (!this._settingsPanel) return;
     const snapshot: Partial<Configuration> = {};
     for (const key of this._configurationService.keys()) {
-      snapshot[key] = this._configurationService.get(key);
+      Object.assign(snapshot, { [key]: this._configurationService.get(key) });
     }
     this._settingsPanel.load(snapshot);
   }
@@ -306,7 +306,7 @@ export class App implements IUserInteraction {
   }
 
   private _handleSettingsChanged = (event: Event): void => {
-    const { key, value } = (event as CustomEvent<{ key: keyof Configuration; value: string }>).detail;
+    const { key, value } = (event as CustomEvent<ConfigurationChangeEvent>).detail;
     this._configurationService.set(key, value);
     void this._refreshModels();
   }

@@ -1,22 +1,14 @@
 import { BaseHtmlElement } from "./base-html-element";
-import { Model } from "../lib/models/model";
+import { Model, getModelIdentifier } from "../lib/models/model";
+import { Provider, ProviderFormat } from "../lib/platform/provider";
 import { Configuration } from "../lib/configuration/configuration-service";
 
-type PlatformConfig = {
-  label: string;
-  endpointKey: keyof Configuration;
-  endpointPlaceholder: string;
-  apiKeyKey: keyof Configuration;
-  apiKeyPlaceholder: string;
-  apiKeyOptional?: boolean;
-};
-
-const PLATFORMS: PlatformConfig[] = [
-  { label: "Ollama",    endpointKey: "ai.platform.ollama.endpoint",    endpointPlaceholder: "/ollama",                      apiKeyKey: "ai.platform.ollama.api_key",    apiKeyPlaceholder: "",        apiKeyOptional: true },
-  { label: "Anthropic", endpointKey: "ai.platform.anthropic.endpoint", endpointPlaceholder: "https://api.anthropic.com",               apiKeyKey: "ai.platform.anthropic.api_key", apiKeyPlaceholder: "sk-ant-…" },
-  { label: "OpenAI",    endpointKey: "ai.platform.openai.endpoint",    endpointPlaceholder: "https://api.openai.com",                  apiKeyKey: "ai.platform.openai.api_key",    apiKeyPlaceholder: "sk-…" },
-  { label: "Gemini",    endpointKey: "ai.platform.gemini.endpoint",    endpointPlaceholder: "https://generativelanguage.googleapis.com", apiKeyKey: "ai.platform.gemini.api_key",   apiKeyPlaceholder: "AIza…" },
-  { label: "Mistral",   endpointKey: "ai.platform.mistral.endpoint",   endpointPlaceholder: "https://api.mistral.ai",                  apiKeyKey: "ai.platform.mistral.api_key",   apiKeyPlaceholder: "" },
+const FORMATS: Array<{ format: ProviderFormat; label: string; urlPlaceholder: string }> = [
+  { format: "openai",    label: "OpenAI compatible (chat completions)", urlPlaceholder: "https://api.openai.com" },
+  { format: "anthropic", label: "Anthropic",                            urlPlaceholder: "https://api.anthropic.com" },
+  { format: "gemini",    label: "Gemini",                               urlPlaceholder: "https://generativelanguage.googleapis.com" },
+  { format: "mistral",   label: "Mistral",                              urlPlaceholder: "https://api.mistral.ai" },
+  { format: "ollama",    label: "Ollama",                               urlPlaceholder: "http://localhost:11434" },
 ];
 
 const css = `
@@ -210,6 +202,7 @@ ui-settings-panel::backdrop {
 
 export class SettingsPanel extends BaseHtmlElement {
   private _models: Model[] = [];
+  private _providers: Provider[] = [];
   private _completionModel = "";
   private _completionEnabled = true;
   private _sentryEnabled = false;
@@ -225,9 +218,11 @@ export class SettingsPanel extends BaseHtmlElement {
 
   load(config: Partial<Configuration>): void {
     this.querySelectorAll<HTMLInputElement>("input[data-storage-key]").forEach(input => {
-      input.value = config[input.dataset.storageKey as keyof Configuration] ?? "";
+      input.value = (config[input.dataset.storageKey as keyof Configuration] as string | undefined) ?? "";
       input.classList.remove("saved");
     });
+    this._providers = (config["ai.providers"] ?? []).map(provider => ({ ...provider }));
+    this._renderProviders();
     this._completionEnabled = config["ai.completion.enabled"] !== "false";
     const toggle = this.querySelector<HTMLInputElement>("#completion-enabled-toggle");
     if (toggle) toggle.checked = this._completionEnabled;
@@ -248,27 +243,6 @@ export class SettingsPanel extends BaseHtmlElement {
   }
 
   private _render(): void {
-    const sections = PLATFORMS.map(({ label, endpointKey, endpointPlaceholder, apiKeyKey, apiKeyPlaceholder, apiKeyOptional }) => `
-      <div class="platform-section">
-        <span class="platform-label">${label}</span>
-        <div class="field">
-          <label>Endpoint</label>
-          <input type="text" autocomplete="off" spellcheck="false"
-                 placeholder="${endpointPlaceholder}"
-                 data-storage-key="${endpointKey}" />
-        </div>
-        <div class="field">
-          <label>API key${apiKeyOptional ? ' <span class="optional">(optional)</span>' : ''}</label>
-          <div class="input-row">
-            <input type="password" autocomplete="off" spellcheck="false"
-                   placeholder="${apiKeyPlaceholder}"
-                   data-storage-key="${apiKeyKey}" />
-            <button type="button" class="show-btn" data-storage-key="${apiKeyKey}">Show</button>
-          </div>
-        </div>
-      </div>
-    `).join('<hr class="section-divider">');
-
     this.innerHTML = `
       <style>${css}</style>
       <div class="panel-header">
@@ -276,7 +250,8 @@ export class SettingsPanel extends BaseHtmlElement {
         <button class="close-btn" type="button" title="Close">✕</button>
       </div>
       <div class="panel-body">
-        ${sections}
+        <div id="providers" class="platform-section"></div>
+        <button type="button" class="show-btn" id="add-provider">Add provider</button>
         <hr class="section-divider">
         <div class="toggle-row">
           <input type="checkbox" id="completion-enabled-toggle"${this._completionEnabled ? " checked" : ""} />
@@ -311,14 +286,12 @@ export class SettingsPanel extends BaseHtmlElement {
       input.addEventListener("change", () => this._save(input));
     });
 
-    this.querySelectorAll<HTMLButtonElement>(".show-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.storageKey!;
-        const input = this.querySelector<HTMLInputElement>(`input[data-storage-key="${key}"]`)!;
-        const isHidden = input.type === "password";
-        input.type = isHidden ? "text" : "password";
-        btn.textContent = isHidden ? "Hide" : "Show";
-      });
+    this.querySelector<HTMLButtonElement>("#add-provider")!.addEventListener("click", () => {
+      let number = this._providers.length + 1;
+      while (this._providers.some(provider => provider.name === `Provider ${number}`)) number++;
+      this._providers.push({ name: `Provider ${number}`, format: "openai", url: "", apiKey: "" });
+      this._renderProviders();
+      this._saveProviders();
     });
 
     this.querySelector<HTMLInputElement>("#completion-enabled-toggle")
@@ -358,10 +331,110 @@ export class SettingsPanel extends BaseHtmlElement {
   private _renderCompletionModelSelect(): void {
     const select = this.querySelector<HTMLSelectElement>("#completion-model-select");
     if (!select) return;
-    select.innerHTML = `<option value="">— same as chat —</option>` +
-      this._models.map(m =>
-        `<option value="${m.name}"${m.name === this._completionModel ? " selected" : ""}>${m.name} (${m.platform})</option>`
-      ).join("");
+    select.replaceChildren(
+      new Option("— same as chat —", ""),
+      ...this._models.map(m => {
+        const identifier = getModelIdentifier(m);
+        return new Option(`${m.name} (${m.platform})`, identifier, false, identifier === this._completionModel);
+      })
+    );
+  }
+
+  // Provider values are set through the DOM, not interpolated into HTML, because they are free text.
+  private _renderProviders(): void {
+    const container = this.querySelector<HTMLDivElement>("#providers");
+    if (!container) return;
+
+    container.replaceChildren(...this._providers.map(provider => {
+      const section = document.createElement("div");
+      section.className = "platform-section provider";
+      section.innerHTML = `
+        <div class="field">
+          <label>Name</label>
+          <div class="input-row">
+            <input type="text" class="provider-name" autocomplete="off" spellcheck="false" />
+            <button type="button" class="show-btn provider-remove">Remove</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Format</label>
+          <select class="provider-format">
+            ${FORMATS.map(({ format, label }) => `<option value="${format}">${label}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label>URL</label>
+          <input type="text" class="provider-url" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label>API key <span class="optional">(optional)</span></label>
+          <div class="input-row">
+            <input type="password" class="provider-key" autocomplete="off" spellcheck="false" />
+            <button type="button" class="show-btn provider-show">Show</button>
+          </div>
+        </div>
+        <hr class="section-divider">
+      `;
+
+      const name = section.querySelector<HTMLInputElement>(".provider-name")!;
+      const format = section.querySelector<HTMLSelectElement>(".provider-format")!;
+      const url = section.querySelector<HTMLInputElement>(".provider-url")!;
+      const key = section.querySelector<HTMLInputElement>(".provider-key")!;
+      const show = section.querySelector<HTMLButtonElement>(".provider-show")!;
+      const setUrlPlaceholder = () => {
+        url.placeholder = FORMATS.find(f => f.format === format.value)!.urlPlaceholder;
+      };
+
+      name.value = provider.name;
+      format.value = provider.format;
+      url.value = provider.url;
+      key.value = provider.apiKey;
+      setUrlPlaceholder();
+
+      name.addEventListener("change", () => {
+        const value = name.value.trim();
+        // The name identifies the provider, so it must be present and unique.
+        if (!value || this._providers.some(other => other !== provider && other.name === value)) {
+          name.value = provider.name;
+          return;
+        }
+        provider.name = value;
+        this._saveProviders();
+      });
+      format.addEventListener("change", () => {
+        provider.format = format.value as ProviderFormat;
+        setUrlPlaceholder();
+        this._saveProviders();
+      });
+      url.addEventListener("change", () => {
+        provider.url = url.value.trim().replace(/\/+$/, "");
+        this._saveProviders();
+      });
+      key.addEventListener("change", () => {
+        provider.apiKey = key.value.trim();
+        this._saveProviders();
+      });
+      show.addEventListener("click", () => {
+        const isHidden = key.type === "password";
+        key.type = isHidden ? "text" : "password";
+        show.textContent = isHidden ? "Hide" : "Show";
+      });
+      section.querySelector(".provider-remove")!.addEventListener("click", () => {
+        this._providers = this._providers.filter(other => other !== provider);
+        this._renderProviders();
+        this._saveProviders();
+      });
+
+      return section;
+    }));
+  }
+
+  private _saveProviders(): void {
+    this.dispatchEvent(new CustomEvent("settings-changed", {
+      bubbles: true,
+      composed: true,
+      detail: { key: "ai.providers", value: this._providers.map(provider => ({ ...provider })) },
+    }));
   }
 
   private _save(input: HTMLInputElement): void {

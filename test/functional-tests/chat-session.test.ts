@@ -85,7 +85,7 @@ describe("ChatSession tool-call history", () => {
     const history = new ChatHistory();
     const session = new ChatSession(silentLogger as any, platformService, history, makeToolService(), testAgent);
 
-    await session.submitUserPrompt("test-model", "write something", {});
+    await session.submitUserPrompt("test/test-model", "write something", {});
 
     expect(capturedRequests.length).toBe(2);
 
@@ -132,7 +132,7 @@ describe("ChatSession tool-call history", () => {
     const history = new ChatHistory();
     const session = new ChatSession(silentLogger as any, platformService, history, makeToolService(), testAgent);
 
-    await session.submitUserPrompt("test-model", "write a poem into the selection", {});
+    await session.submitUserPrompt("test/test-model", "write a poem into the selection", {});
 
     expect(capturedRequests.length).toBe(2);
 
@@ -176,7 +176,7 @@ describe("ChatSession tool-call history", () => {
     const session = new ChatSession(silentLogger as any, platformService, history, makeToolService(), testAgent);
 
     await expect(
-      session.submitUserPrompt("test-model", "do stuff", {})
+      session.submitUserPrompt("test/test-model", "do stuff", {})
     ).resolves.not.toThrow();
 
     expect(callCount).toBeLessThanOrEqual(MAX_TURNS);

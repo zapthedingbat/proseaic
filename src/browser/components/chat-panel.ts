@@ -2,7 +2,7 @@ import { Marked } from "marked";
 import { ClearHistoryEvent, InsertContentEvent, NewDocumentEvent, SelectCheckpointEvent, SubmitPromptEvent } from "../lib/events.js";
 import { BaseHtmlElement } from "./base-html-element.js";
 import { AssistantChatMessage, ChatMessage, ChatMessageContentPart } from "../lib/chat/chat-message.js";
-import { Model } from "../lib/models/model.js";
+import { Model, getModelIdentifier } from "../lib/models/model.js";
 import { PaneAction } from "./pane.js";
 
 const html = `
@@ -471,12 +471,10 @@ export class ChatPanel extends BaseHtmlElement {
   }
 
   private _renderModels(): void {
-    if (this._models && this._models.length > 0) {
-      this.modelsSelect.innerHTML = this._models.map(model => {
-        const label = `${model.platform} - ${model.name}${model.version ? ` (${model.version})` : ""}`;
-        const value = model.name || label;
-        return `<option value="${value}">${label}</option>`;
-      }).join("");
-    }
+    // Options are created through the DOM because provider names are free text.
+    this.modelsSelect.replaceChildren(...this._models.map(model => {
+      const label = `${model.platform} - ${model.name}${model.version ? ` (${model.version})` : ""}`;
+      return new Option(label, getModelIdentifier(model));
+    }));
   }
 }

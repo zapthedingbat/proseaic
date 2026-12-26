@@ -109,8 +109,7 @@ All pull requests must pass CI. Run both test suites locally before opening a PR
    - `<name>-platform.ts` — platform registration and model listing
    - `<name>-request.ts` — build the API request payload
    - `<name>-stream-reader.ts` — parse the streaming response
-3. Register the platform with the platform service
-4. Add the proxy route to `src/server/routes/proxy.js` and a corresponding env var
+3. Add the format to `ProviderFormat` in `src/browser/lib/platform/provider.ts`, to `createPlatform` in `src/browser/script.ts` and to `FORMATS` in `src/browser/components/settings-panel.ts`
 
 Look at an existing platform (e.g., `src/browser/platform/mistral/`) for the pattern to follow.
 

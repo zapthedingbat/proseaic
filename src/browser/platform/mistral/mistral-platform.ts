@@ -21,9 +21,11 @@ export class MistralPlatform implements IPlatform {
   private _getApiKey: () => string;
   private _streamReaderFactory: () => IMistralStreamReader;
   private _fetch: typeof globalThis.fetch;
+  private _name: string;
   private _urlResolver: UrlResolver;
 
   constructor(
+    name: string,
     loggerFactory: LoggerFactory,
     fetch: typeof globalThis.fetch,
     getApiKey: () => string,
@@ -34,11 +36,12 @@ export class MistralPlatform implements IPlatform {
     this._streamReaderFactory = streamReaderFactory;
     this._logger = loggerFactory("Mistral platform");
     this._fetch = fetch;
+    this._name = name;
     this._urlResolver = urlResolver;
   }
 
   get name(): string {
-    return "Mistral";
+    return this._name;
   }
 
   isAvailable(): boolean {

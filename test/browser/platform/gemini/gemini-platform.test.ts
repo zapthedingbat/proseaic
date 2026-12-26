@@ -46,6 +46,7 @@ const doneChunk: GeminiChunk = {
 
 function makePlatform(opts: { apiKey?: string; fetch?: ReturnType<typeof makeFetch>; readerFactory?: ReturnType<typeof makeReaderFactory> } = {}) {
   return new GeminiPlatform(
+    "Gemini",
     vi.fn().mockReturnValue(makeLogger()),
     opts.fetch ?? makeFetch(),
     () => opts.apiKey ?? "gemini-test-key",
